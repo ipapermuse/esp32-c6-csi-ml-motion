@@ -63,3 +63,68 @@ ipaper@muse.ai
 
 ## License
 MIT
+
+## What it does / 做什麼
+- A bare ESP32-C6 (no PIR, no camera in the product) senses human
+  movement from Wi-Fi CSI disturbance between the board and router.
+- ESPectre `high_accuracy` ML detector outputs a movement score and
+  motion on/off to Home Assistant.
+- `monitor/` logs CSI score together with camera zone diffs so the
+  detector can be scored against ground truth and tuned until it is
+  accurate standalone, with the camera removed.
+
+- 一顆 ESP32-C6（產品不含 PIR、不含攝影機）從 Wi-Fi CSI 擾動
+  感測人體移動。
+- ESPectre `high_accuracy` 神經引擎輸出移動分數與 motion 開關
+  到 Home Assistant。
+- `monitor/` 同步記錄 CSI 分數與攝影機分區變化，用標準答案
+  評分調參，調到拿掉攝影機也準為止。
+
+## Requirements / 硬體與環境需求
+- ESP32-C6 board (ESP-IDF framework), 2.4 GHz Wi-Fi, signal
+  roughly -40 to -70 dBm, placed where people cross the
+  board-to-router path.
+- ESPHome 2026.10+ (ESPectre built in), Home Assistant.
+- For validation only: any camera exposed in HA as a camera entity.
+
+- ESP32-C6 開發板（ESP-IDF）、2.4 GHz Wi-Fi、訊號約
+  -40 到 -70 dBm，放在人會穿越板子與路由器連線的位置。
+- ESPHome 2026.10+（內建 ESPectre）、Home Assistant。
+- 驗證用攝影機任一台，HA 有 camera entity 即可。
+
+## Calibration summary / 校準摘要
+1. Label scenarios with the camera: cat only / nobody, outdoor
+   loitering, door entry, indoor walking.
+2. Compare CSI score per label; indoor walking saturates
+   (0.81-0.9999), outdoor loitering is weak (up to ~0.29
+   statistical scale).
+3. Tune ML threshold (probability scale, default 0.5) and
+   on/off hits against labels; repeat over days.
+4. Accept only when standalone accuracy (camera removed from the
+   decision) meets your target. Full method: `docs/CALIBRATION.md`.
+
+1. 用攝影機標記情境：只有貓/無人、門外徘徊、進門、門內走動。
+2. 對照各標籤的 CSI 分數；門內飽和（0.81-0.9999），
+   門外徘徊弱（統計尺度最高約 0.29）。
+3. 用標籤調 ML 門檻（機率尺度，預設 0.5）與 on/off hits，
+   連續數日重複。
+4. 以「拿掉攝影機的獨立準確率」達標才算完成。
+   完整方法見 `docs/CALIBRATION.md`。
+
+## Limitations / 限制（實測）
+- CSI senses movement, not presence or headcount; it cannot tell
+  how many people, or person vs cat by itself.
+- ML at default threshold 0.5 missed outdoor walking in our test
+  (camera door-zone diff 2.06-2.70 while ML score stayed 0.0);
+  threshold tuning against labels is required per location.
+- Snapshot polling is ~8 s/sample; fast door crossings can be
+  missed in validation logs.
+- Environment-dependent: recalibrate after moving the board,
+  router, or furniture.
+
+- CSI 感測的是移動，不是存在或人數；分不出幾個人，
+  也不能單獨分人與貓。
+- ML 預設門檻 0.5 在我們實測漏掉門外走動（攝影機門外區
+  2.06-2.70 時 ML score 為 0.0），必須依地點用標籤調門檻。
+- 快照取樣約 8 秒一筆，快速跨門可能漏記。
+- 環境相依：板子、路由器、家具移動後要重新校準。
