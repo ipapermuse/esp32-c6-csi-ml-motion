@@ -1,0 +1,6 @@
+secrets.yaml
+*.log
+*.jsonl
+!examples/*.jsonl
+snapshots/
+__pycache__/
